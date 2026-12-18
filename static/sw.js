@@ -168,7 +168,7 @@ h1{
       if(r.ok){
 
         location.replace(
-          '/?luys_ready='+Date.now()
+          '/?luys_ready='+Date.now() + (performance.getEntriesByType('navigation')[0]?.type === 'reload' ? '&luys_reload=1' : '')
         );
 
         return;
@@ -341,3 +341,24 @@ self.addEventListener(
 
   }
 );
+
+self.addEventListener('push', (event) => {
+  if (!event.data) return;
+  let message;
+  try { message = event.data.json(); } catch (_) { return; }
+  if (message.title !== 'LÜYS' || typeof message.body !== 'string') return;
+  event.waitUntil(self.registration.showNotification(message.title, {
+    body: message.body, icon: '/icon-192.png', badge: '/icon-192.png'
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  if (event.notification.title !== 'LÜYS') return;
+  event.notification.close();
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({type: 'window', includeUncontrolled: true});
+    const main = windows.find(client => new URL(client.url).pathname === '/');
+    if (main) return main.focus();
+    return self.clients.openWindow('/');
+  })());
+});

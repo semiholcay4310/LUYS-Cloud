@@ -3,6 +3,7 @@ from datetime import timedelta
 from flask import Flask, request, jsonify, send_from_directory, redirect, session, render_template_string
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import OperationalError
+from viewer_notice import install as install_viewer_notice
 
 app = Flask(__name__, static_folder='static', static_url_path='')
 app.secret_key = os.environ.get('SECRET_KEY', 'change-this-secret')
@@ -314,6 +315,9 @@ def put_state():
 @app.route('/api/export', methods=['GET'])
 def export_state():
     return get_state()
+
+
+install_viewer_notice(app, engine, VIEWER_USER, enabled=len(os.environ.get('SECRET_KEY', '')) >= 24)
 
 
 @app.route('/health')
