@@ -1,4 +1,5 @@
 """Owner-only Android Web Push for the configured view-only LÜYS account."""
+from datetime import datetime, timedelta, timezone
 import base64
 import json
 import re
@@ -13,6 +14,7 @@ from requests import Session
 from sqlalchemy import text
 
 FCM_ENDPOINT = re.compile(r"https://fcm\.googleapis\.com/(?:fcm/send|wp)/[A-Za-z0-9_:.%~-]{10,1800}")
+ISTANBUL = timezone(timedelta(hours=3))
 QUIET_SECONDS = 120
 REOPEN_DEBOUNCE_SECONDS = 20
 
@@ -53,6 +55,16 @@ def install(app, engine, viewer_user, enabled):
             last_seen BIGINT NOT NULL DEFAULT 0, last_open BIGINT NOT NULL DEFAULT 0
         )"""))
         c.execute(text("INSERT INTO luys_viewer_notice (id) VALUES (1) ON CONFLICT (id) DO NOTHING"))
+
+    def initialize_history(c):
+        c.execute(text("""CREATE TABLE IF NOT EXISTS luys_viewer_open_history (
+            opened_at BIGINT PRIMARY KEY, push_status TEXT NOT NULL
+        )"""))
+        # Preserve the one timestamp stored by the first release, if any.
+        c.execute(text("""INSERT INTO luys_viewer_open_history (opened_at, push_status)
+            SELECT last_open, 'legacy' FROM luys_viewer_notice
+            WHERE id=1 AND last_open>0
+            ON CONFLICT (opened_at) DO NOTHING"""))
 
     def send(cached_subscription, private_key, body):
         if not cached_subscription or not private_key:
@@ -122,6 +134,25 @@ def install(app, engine, viewer_user, enabled):
             serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
         return json_response({"key": _encode(public_key), "enabled": bool(row.subscription), "lastOpen": row.last_open})
 
+    @app.get("/api/owner-notices/history")
+    def notice_history():
+        denied = admin_only()
+        if denied is not None:
+            return denied
+        month = request.args.get("month", "")
+        if not re.fullmatch(r"20[0-9]{2}-(?:0[1-9]|1[0-2])", month):
+            return json_response({"error": "invalid_month"}, 400)
+        year, number = map(int, month.split("-"))
+        start = datetime(year, number, 1, tzinfo=ISTANBUL)
+        end = datetime(year + (number == 12), 1 if number == 12 else number + 1, 1, tzinfo=ISTANBUL)
+        with engine.begin() as c:
+            initialize(c)
+            initialize_history(c)
+            rows = c.execute(text("""SELECT opened_at, push_status FROM luys_viewer_open_history
+                WHERE opened_at>=:start AND opened_at<:end ORDER BY opened_at DESC"""),
+                {"start": int(start.timestamp()), "end": int(end.timestamp())}).all()
+        return json_response({"entries": [{"at": row.opened_at, "push": row.push_status} for row in rows]})
+
     @app.post("/api/owner-notices/test")
     def test_notice():
         denied = admin_only()
@@ -143,6 +174,7 @@ def install(app, engine, viewer_user, enabled):
         new_open = request.headers.get("X-LUYS-Open") == "1"
         with engine.begin() as c:
             initialize(c)
+            initialize_history(c)
             # Only the first concurrent request can mark an opening.
             changed = c.execute(text("""UPDATE luys_viewer_notice SET last_open=:now, last_seen=:now
                 WHERE id=1 AND last_open<=:dedupe
@@ -153,6 +185,14 @@ def install(app, engine, viewer_user, enabled):
                 WHERE id=1 AND last_seen<:now"""), {"now": now})
             row = (c.execute(text("SELECT private_key, subscription FROM luys_viewer_notice WHERE id=1")).one()
                    if changed else None)
-        if row:
-            send(row.subscription, row.private_key, "Görüntüleme hesabı LÜYS’ü açtı.")
+            if row:
+                c.execute(text("""INSERT INTO luys_viewer_open_history (opened_at, push_status)
+                    VALUES (:opened, :status) ON CONFLICT (opened_at) DO NOTHING"""),
+                    {"opened": now, "status": "pending" if row.subscription else "off"})
+        if row and row.subscription:
+            accepted = send(row.subscription, row.private_key, "Görüntüleme hesabı LÜYS’ü açtı.")
+            with engine.begin() as c:
+                c.execute(text("""UPDATE luys_viewer_open_history SET push_status=:status
+                    WHERE opened_at=:opened AND push_status='pending'"""),
+                    {"opened": now, "status": "sent" if accepted else "failed"})
         return "", 204
