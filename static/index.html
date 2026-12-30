@@ -1232,6 +1232,9 @@ html[data-theme="dark"] #dash .planCard .boardOpStatus.isRunning{color:#65c5ff!i
 #dash .planCard .boardOpCount{display:block;font-size:11px!important;font-weight:700;color:#163b55;line-height:1.25!important;margin-top:2px}
 #dash .planCard .boardFinalQty{display:block;font-size:13px!important;font-weight:800;white-space:nowrap;line-height:1.35!important}
 #dash .planCard .boardProgressNote{display:block;font-size:10px!important;color:#617688;margin-top:3px;line-height:1.25!important}
+#dash .planCard .boardRemaining,#dash .planCard .boardRemainingFinal{display:block;color:#163b55;font-size:11px!important;font-weight:700;line-height:1.3!important;margin-top:2px;white-space:nowrap}
+#dash .planCard .boardRemainingFinal{white-space:normal}
+html[data-theme="dark"] #dash .planCard .boardRemaining,html[data-theme="dark"] #dash .planCard .boardRemainingFinal{color:#c2d8e8!important}
 html[data-theme="dark"] #dash .planCard .boardOpCount,html[data-theme="dark"] #dash .planCard .boardProgressNote{color:#c2d8e8!important}
 </style></head>
 <body>
@@ -3364,7 +3367,7 @@ function boardOperationDetails(o){
   return '<div class="boardOpList">'+ops.map((op,i)=>{
     const station=String(op.machine||o.machine||'').trim()||'Tezgâh belirlenmedi';
     const status=opIsComplete(o,op)?'Tamamlandı':op.runState==='running'?'Üretimde':'Bekliyor';
-    return `<div class="boardOpLine"><b>${esc(op.name||('OP'+(i+1)))}</b><span class="boardOpStation">${esc(station)}<span class="boardOpCount">${n(op.done)} / ${opTarget(o,op)} sağlam${n(op.scrap)?` · ${n(op.scrap)} hurda`:''}</span></span><span class="boardOpStatus ${status==='Tamamlandı'?'isDone':status==='Üretimde'?'isRunning':'isWaiting'}">${esc(status)}</span></div>`;
+    return `<div class="boardOpLine"><b>${esc(op.name||('OP'+(i+1)))}</b><span class="boardOpStation">${esc(station)}<span class="boardOpCount">${n(op.done)} / ${opTarget(o,op)} sağlam${n(op.scrap)?` · ${n(op.scrap)} hurda`:''}</span></span><span class="boardOpStatus ${status==='Tamamlandı'?'isDone':status==='Üretimde'?'isRunning':'isWaiting'}">${esc(status)}<span class="boardRemaining">Kalan: ${Math.max(0,opTarget(o,op)-opProcessed(op))}</span></span></div>`;
   }).join('')+'</div>';
 }
 function renderBoard(){
@@ -3378,7 +3381,7 @@ function renderBoard(){
   let isRisk=o=>orderTerminRisk(o,productEnd(o));
   $('m4').textContent=a.filter(isRisk).length;
   if($('totalOrders'))$('totalOrders').textContent='(Toplam '+a.length+')';
-  const renderOrderRow=o=>{let end=productEnd(o),pct=Math.round(progress(o)),finalGood=o.ops?.length?n(o.ops[o.ops.length-1].done):null,risk=isRisk(o),near=orderTerminNear(o,end),badge=!o.requested?'Termin yok':risk?'RİSK':near?'YAKLAŞIYOR':'TERMİNDE';return `<tr class="boardJobRow ${risk?'rowRisk':''}"><td><b>${esc(o.orderNo)}</b><br><small>${esc(o.part)}</small><br>${materialBadge(o)}${boardOperationDetails(o)}</td><td>${n(o.produceQty)}</td><td>${fmt(o.planStart)}</td><td><b>${end?fmt(end):'-'}</b>${planMiniHTML(o)}</td><td>${o.requested?fmt(o.requested):'-'}</td><td><span class="termBadge ${risk?'risk':near?'warn':'ok'}">${badge}</span></td><td><b class="boardFinalQty">${finalGood===null?'–':finalGood+' / '+n(o.produceQty)}</b><span class="boardProgressNote" title="İşlem ilerleme yüzdesi, bitmiş ürün oranı değildir.">İşlem %${pct}</span></td></tr>`};
+  const renderOrderRow=o=>{let end=productEnd(o),pct=Math.round(progress(o)),finalGood=o.ops?.length?n(o.ops[o.ops.length-1].done):null,risk=isRisk(o),near=orderTerminNear(o,end),badge=!o.requested?'Termin yok':risk?'RİSK':near?'YAKLAŞIYOR':'TERMİNDE';return `<tr class="boardJobRow ${risk?'rowRisk':''}"><td><b>${esc(o.orderNo)}</b><br><small>${esc(o.part)}</small><br>${materialBadge(o)}${boardOperationDetails(o)}</td><td>${n(o.produceQty)}</td><td>${fmt(o.planStart)}</td><td><b>${end?fmt(end):'-'}</b>${planMiniHTML(o)}</td><td>${o.requested?fmt(o.requested):'-'}</td><td><span class="termBadge ${risk?'risk':near?'warn':'ok'}">${badge}</span></td><td><b class="boardFinalQty">${finalGood===null?'–':finalGood+' / '+n(o.produceQty)}</b><span class="boardRemainingFinal">Hedefe kalan: ${finalGood===null?'–':Math.max(0,n(o.produceQty)-finalGood)}</span><span class="boardProgressNote" title="İşlem ilerleme yüzdesi, bitmiş ürün oranı değildir.">İşlem %${pct}</span></td></tr>`};
   const groups=[['850','Tezgâh 1 - 850'],['1000','Tezgâh 2 - 1000'],['','Tezgâh belirlenmedi']];
   const machineKey=o=>{
     const v=String(o.machine||'').trim();
