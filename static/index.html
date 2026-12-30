@@ -1176,7 +1176,15 @@ html[data-theme="dark"] .machineActiveBox > .machineMiniGrid:first-of-type .mach
 html[data-theme="dark"] .cmmDashGroup{border-top-color:#31576e!important}html[data-theme="dark"] .cmmDashGroupTitle b{color:#9eb7c7!important}html[data-theme="dark"] .cmmDashGroupTitle span{background:#21465d!important;color:#eaf6ff!important}
 html[data-theme="dark"] .cmmQuickPanel{background:#17384c!important;border-color:#32617e!important}html[data-theme="dark"] .cmmQuickHead b,html[data-theme="dark"] .cmmQuickItemName b,html[data-theme="dark"] .cmmHistoryHead b,html[data-theme="dark"] .cmmHistoryName b{color:#eef8ff!important}html[data-theme="dark"] .cmmQuickHead small,html[data-theme="dark"] .cmmQuickItemName small,html[data-theme="dark"] .cmmHistoryHead small,html[data-theme="dark"] .cmmHistoryName small,html[data-theme="dark"] .reportOrderMeta{color:#a1b9c9!important}html[data-theme="dark"] .cmmQuickHead>span,html[data-theme="dark"] .cmmHistoryHead>span{background:#214a63!important;color:#eef8ff!important}html[data-theme="dark"] .cmmQuickItem,html[data-theme="dark"] .cmmHistoryItem,html[data-theme="dark"] .cmmHistoryPanel{border-color:#31576e!important}html[data-theme="dark"] .cmmHistoryName .cmmHistoryQty{color:#c8e7f8!important}
 </style>
-<style>.datedArchiveGroup{margin:8px 0;padding:8px;border:1px solid var(--line);border-radius:10px}.datedArchiveGroup>summary,.cmmHistoryPanel>summary{cursor:pointer;font-weight:700}.datedArchiveGroup .cmmHistoryItem,.datedArchiveGroup .cmmQuickItem{flex-wrap:wrap}.datedArchiveGroup .cmmHistoryName,.datedArchiveGroup .cmmQuickItemName{flex:1 1 100%;min-width:0}.datedArchiveGroup .cmmQuickActions{flex-wrap:wrap;justify-content:flex-start}</style></head>
+<style>.datedArchiveGroup{margin:8px 0;padding:8px;border:1px solid var(--line);border-radius:10px}.datedArchiveGroup>summary,.cmmHistoryPanel>summary{cursor:pointer;font-weight:700}.datedArchiveGroup .cmmHistoryItem,.datedArchiveGroup .cmmQuickItem{flex-wrap:wrap}.datedArchiveGroup .cmmHistoryName,.datedArchiveGroup .cmmQuickItemName{flex:1 1 100%;min-width:0}.datedArchiveGroup .cmmQuickActions{flex-wrap:wrap;justify-content:flex-start}</style><style>
+.boardMachineGroup th{background:#153b56!important;color:#fff!important;text-align:left!important;border-top:2px solid #b8ccda;padding:10px 8px!important;font-size:14px!important}
+.boardMachineGroup th small{font-size:12px!important;opacity:.9;color:inherit!important}
+.boardOpList{display:grid;gap:3px;margin-top:7px;border-top:1px solid var(--line,#dbe6ee);padding-top:5px}
+.boardOpLine{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:baseline}
+.boardOpLine small{font-size:11px!important}
+.monthlyProductCard{margin:12px 0}
+.monthlyProductCard h2{margin:0 0 10px}
+</style></head>
 <body>
 <header>
   <img src="logo.jpg" class="logo">
@@ -1226,6 +1234,7 @@ html[data-theme="dark"] .cmmQuickPanel{background:#17384c!important;border-color
     <span class="productionReportLaunchText"><b>ÜRETİM RAPORLARI</b><small>Günlük / aylık sağlam-hatalı üretim ve operasyon detayları</small></span>
     <span class="productionReportLaunchArrow">›</span>
   </button>
+  <button class="productionReportLaunch" type="button" onclick="openProductionReports('monthly')"><span class="productionReportLaunchIcon">▤</span><span class="productionReportLaunchText"><b>AYLIK ÜRETİM RAPORU</b><small>Seçilen ayda ürün bazında gerçekleşen üretim</small></span><span class="productionReportLaunchArrow">›</span></button>
 
   <div class="card planCard">
     <div class="dashCardHead"><b>ÜRÜN TERMİNLERİ <small id="totalOrders"></small></b><span class="dashAction" data-dash-action="products">Tümünü Listele ›</span></div>
@@ -1347,6 +1356,7 @@ html[data-theme="dark"] .cmmQuickPanel{background:#17384c!important;border-color
   </div>
 
   <div id="productionReportSummary" class="productionReportSummary"></div>
+  <div id="productionReportProductSummary" hidden></div>
   <div class="productionReportSectionTitle"><b id="productionReportListTitle">İş Emri Bazında Günlük Üretim</b><span id="productionReportPeriodLabel"></span></div>
   <div id="productionReportOrderList"></div>
   <div class="productionReportInfo">
@@ -2829,7 +2839,8 @@ function productionReportData(){
   const denom=good+scrap;
   return {rows,good,scrap,orderCount:rows.length,errorRate:denom>0?scrap/denom*100:0,recordCount:recs.length};
 }
-function openProductionReports(){
+function openProductionReports(mode){
+  if(mode==='monthly')productionReportMode='monthly';
   document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));
   document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='reports'));
   renderProductionReport(true);
@@ -2886,6 +2897,8 @@ function renderProductionReport(force=false){
     <div class="productionReportMetric neutral"><span>▤</span><small>İş Emri</small><b>${d.orderCount}</b></div>
     <div class="productionReportMetric rate"><span>%</span><small>Hata Oranı</small><b>%${d.errorRate.toLocaleString('tr-TR',{minimumFractionDigits:0,maximumFractionDigits:2})}</b></div>`;
 
+  const productSummary=$('productionReportProductSummary');
+  if(productSummary){productSummary.hidden=daily;productSummary.innerHTML=daily?'':renderMonthlyProductSummary(d);}
   const list=$('productionReportOrderList');if(!list)return;
   if(!d.rows.length){list.innerHTML='<div class="productionReportEmpty">Bu dönem için günlük üretim kaydı yok.</div>';return}
   list.innerHTML=d.rows.map(x=>{
@@ -2904,6 +2917,24 @@ function renderProductionReport(force=false){
   }).join('');
   list.querySelectorAll('details[data-report-order]').forEach(el=>el.addEventListener('toggle',()=>{const id=el.dataset.reportOrder;if(el.open)productionReportOpenOrders.add(id);else productionReportOpenOrders.delete(id)}));
 }
+function monthlyProductRows(d){
+  const groups=new Map();
+  for(const x of d.rows){
+    const name=orderPartFamily(x.o.part).base.trim()||'Parça';
+    const key=name.toLocaleUpperCase('tr-TR');
+    if(!groups.has(key))groups.set(key,{name,good:0,scrap:0,orders:0});
+    const g=groups.get(key);
+    g.good+=x.finalGood;g.scrap+=x.scrap;g.orders++;
+  }
+  return [...groups.values()].sort((a,b)=>a.name.localeCompare(b.name,'tr'));
+}
+function renderMonthlyProductSummary(d){
+  const rows=monthlyProductRows(d);
+  if(!rows.length)return '<div class="productionReportEmpty">Bu ay için ürün kaydı yok.</div>';
+  return '<div class="card monthlyProductCard"><h2>Ürün Bazında Aylık Özet</h2><div class="tablewrap"><table><thead><tr><th>Ürün</th><th>Sağlam</th><th>Hurda</th><th>İş Emri</th></tr></thead><tbody>'
+    +rows.map(g=>`<tr><td><b>${esc(g.name)}</b></td><td>${g.good}</td><td>${g.scrap}</td><td>${g.orders}</td></tr>`).join('')
+    +`<tr><td><b>TOPLAM</b></td><td><b>${d.good}</b></td><td><b>${d.scrap}</b></td><td>${d.orderCount}</td></tr></tbody></table></div><div class="small">Sağlam adet: son operasyonun kayıtlı çıktısı. İş emri ayrıntıları aşağıda.</div></div>`;
+}
 function productionReportPDF(){
   const d=productionReportData();
   const period=productionReportMode==='monthly'?productionReportMonthText(productionReportMonth):productionReportDateText(productionReportDate);
@@ -2911,7 +2942,8 @@ function productionReportPDF(){
     const opRows=x.opRows.map(z=>`<tr><td>${esc(z.op.name||('OP'+(z.idx+1)))}${z.isFinal?' (SON OP)':''}</td><td>${z.good}</td><td>${z.bad}</td><td>${z.processed}</td></tr>`).join('');
     return `<div class="job"><h3>${esc(x.o.orderNo||'')} — ${esc(x.o.part||'')}</h3><div class="tot">Tamamlanan sağlam: <b>${x.finalGood}</b> &nbsp; Hatalı/Hurda: <b>${x.scrap}</b><br>Üretim bitiş: <b>${x.productionEnd?fmt(x.productionEnd):'Devam ediyor'}</b> &nbsp; CMM: <b>${esc(x.cmmLabel)}</b><br>Ürün adedi: <b>${x.productQty}</b> &nbsp; CMM gönderilen: <b>${x.cmmSentQty}</b> &nbsp; CMM'de ölçümde: <b>${x.cmmInMeasurementQty}</b></div><table><thead><tr><th>Operasyon</th><th>Sağlam</th><th>Hatalı</th><th>İşlenen</th></tr></thead><tbody>${opRows}</tbody></table></div>`;
   }).join('')||'<p>Bu dönem için kayıt yok.</p>';
-  const html=`<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>LÜYS Üretim Raporu</title><style>body{font-family:Arial,sans-serif;color:#17364b;padding:22px}header{display:flex;justify-content:space-between;border-bottom:3px solid #0b67a3;padding-bottom:10px;margin-bottom:16px}h1{margin:0;font-size:22px}.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 18px}.summary div{border:1px solid #d7e2e9;border-radius:8px;padding:9px}.summary b{display:block;font-size:20px}.job{break-inside:avoid;border:1px solid #d7e2e9;border-radius:8px;padding:10px;margin:10px 0}.job h3{margin:0 0 6px}.tot{font-size:12px;margin-bottom:7px}table{width:100%;border-collapse:collapse;font-size:11px}th,td{border:1px solid #dfe7ed;padding:5px;text-align:left}th{background:#f1f6f9}.note{font-size:10px;color:#657987;margin-top:14px}</style></head><body><header><div><h1>LÜYS — Üretim Raporu</h1><div>${esc(period)}</div></div><div>${productionReportMode==='monthly'?'Aylık':'Günlük'} Rapor</div></header><div class="summary"><div>Tamamlanan Sağlam<b>${d.good}</b></div><div>Hatalı / Hurda<b>${d.scrap}</b></div><div>İş Emri<b>${d.orderCount}</b></div><div>Hata Oranı<b>%${d.errorRate.toLocaleString('tr-TR',{maximumFractionDigits:2})}</b></div></div>${rows}<div class="note">Tamamlanan sağlam adet, iş emrinin son operasyonundan çıkan sağlam adettir. Operasyon adetleri birbirine eklenmez. Hatalı/Hurda, seçilen dönemde tüm operasyonlardaki hurda kayıtlarının toplamıdır.</div><script>window.onload=()=>setTimeout(()=>window.print(),250)<\/script></body></html>`;
+  const products=productionReportMode==='monthly'?renderMonthlyProductSummary(d):'';
+  const html=`<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>LÜYS Üretim Raporu</title><style>body{font-family:Arial,sans-serif;color:#17364b;padding:22px}header{display:flex;justify-content:space-between;border-bottom:3px solid #0b67a3;padding-bottom:10px;margin-bottom:16px}h1{margin:0;font-size:22px}.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 18px}.summary div{border:1px solid #d7e2e9;border-radius:8px;padding:9px}.summary b{display:block;font-size:20px}.job{break-inside:avoid;border:1px solid #d7e2e9;border-radius:8px;padding:10px;margin:10px 0}.job h3{margin:0 0 6px}.tot{font-size:12px;margin-bottom:7px}table{width:100%;border-collapse:collapse;font-size:11px}th,td{border:1px solid #dfe7ed;padding:5px;text-align:left}th{background:#f1f6f9}.note{font-size:10px;color:#657987;margin-top:14px}</style></head><body><header><div><h1>LÜYS — Üretim Raporu</h1><div>${esc(period)}</div></div><div>${productionReportMode==='monthly'?'Aylık':'Günlük'} Rapor</div></header><div class="summary"><div>Tamamlanan Sağlam<b>${d.good}</b></div><div>Hatalı / Hurda<b>${d.scrap}</b></div><div>İş Emri<b>${d.orderCount}</b></div><div>Hata Oranı<b>%${d.errorRate.toLocaleString('tr-TR',{maximumFractionDigits:2})}</b></div></div>${products}${rows}<div class="note">Tamamlanan sağlam adet, iş emrinin son operasyonundan çıkan sağlam adettir. Operasyon adetleri birbirine eklenmez. Hatalı/Hurda, seçilen dönemde tüm operasyonlardaki hurda kayıtlarının toplamıdır.</div><script>window.onload=()=>setTimeout(()=>window.print(),250)<\/script></body></html>`;
   const w=window.open('','_blank');if(!w){alert('PDF penceresi açılamadı. Tarayıcıda açılır pencereye izin ver.');return}w.document.open();w.document.write(html);w.document.close();
 }
 
@@ -3277,8 +3309,17 @@ $('materialRows').innerHTML=gs.map(g=>`<div class="row"><b>${esc(g.key)}</b><div
 $('materialRows').addEventListener('click',async e=>{const b=e.target.closest('[data-material-key],[data-material-add],[data-material-undo]');if(!b||!canEdit()||b.disabled)return;const key=b.dataset.materialKey||b.dataset.materialAdd||b.dataset.materialUndo,g=materialGroups().get(key);if(!g)return;state.materialPools=state.materialPools||{};const old=state.materialPools[key];let next;if(b.dataset.materialUndo){if(!old||!Object.prototype.hasOwnProperty.call(old,'previous')){alert('Geri alınacak kayıt yok.');return;}next=old.previous;}else if(b.dataset.materialAdd){const raw=prompt(key+' — Yeni gelen hammadde adedi','');if(raw===null)return;const v=Number(raw.trim());if(!Number.isSafeInteger(v)||v<=0){alert('Pozitif tam sayı giriniz.');return;}const qty=g.stock+v;if(!Number.isSafeInteger(qty)){alert('Stok miktarı çok büyük.');return;}next={qty,baseline:materialConsumed(key),previous:old||null};}else{const raw=prompt(key+' — Şu an işlenmemiş mevcut hammadde adedi (boş: veri yok)',g.known?String(g.stock):'');if(raw===null)return;const t=raw.trim(),v=t===''?null:Number(t);if(v!==null&&(!Number.isSafeInteger(v)||v<0)){alert('Sıfır veya pozitif tam sayı giriniz.');return;}next={qty:v,baseline:materialConsumed(key),previous:old||null};}b.disabled=true;state.materialPools[key]=next;try{if(!await save()){state.materialPools[key]=old;renderMaterials();}}catch(err){state.materialPools[key]=old;renderMaterials();alert('Kayıt doğrulanamadı. Bulut verisini yeniden yükleyin.');}finally{b.disabled=false;}});
 
 function render(){syncCompletedOps();schedule();fillSelects();renderBoard();renderMachines();renderOrders();renderOps();renderDaily();renderCal();renderAccounting();renderPartTimes();renderProductionReport();renderCmmQuick();renderShipments();renderMaterials()}
+function boardOperationDetails(o){
+  const ops=Array.isArray(o.ops)?o.ops:[];
+  if(!ops.length)return '<div class="boardOpList"><small>Operasyon kaydı yok</small></div>';
+  return '<div class="boardOpList">'+ops.map((op,i)=>{
+    const station=String(op.machine||o.machine||'').trim()||'Tezgâh belirlenmedi';
+    const status=opIsComplete(o,op)?'Tamamlandı':op.runState==='running'?'Üretimde':'Bekliyor';
+    return `<div class="boardOpLine"><b>${esc(op.name||('OP'+(i+1)))}</b><small>${esc(station)} · ${esc(status)}</small></div>`;
+  }).join('')+'</div>';
+}
 function renderBoard(){
-  let a=[...state.orders].filter(o=>o.stage!=='done').sort((x,y)=>x.machine.localeCompare(y.machine)||n(x.queue)-n(y.queue));
+  let a=[...state.orders].filter(o=>o.stage!=='done').sort((x,y)=>String(x.machine||'').localeCompare(String(y.machine||''))||n(x.queue)-n(y.queue));
   $('m1').textContent=a.length;
   $('m2').textContent=a.filter(o=>(o.ops||[]).some(op=>op.runState==='running'&&!opIsComplete(o,op))).length;
   const cmmToSend=a.filter(o=>cmmFlowState(o)==='tosend'),cmmWaiting=a.filter(o=>cmmFlowState(o)==='waiting');
@@ -3288,7 +3329,20 @@ function renderBoard(){
   let isRisk=o=>orderTerminRisk(o,productEnd(o));
   $('m4').textContent=a.filter(isRisk).length;
   if($('totalOrders'))$('totalOrders').textContent='(Toplam '+a.length+')';
-  $('board').innerHTML=a.map(o=>{let end=productEnd(o),pct=Math.round(progress(o)),risk=isRisk(o),near=orderTerminNear(o,end),badge=!o.requested?'Termin yok':risk?'RİSK':near?'YAKLAŞIYOR':'TERMİNDE';return `<tr class="${risk?'rowRisk':''}"><td><b>${esc(o.orderNo)}</b><br><small>${esc(o.part)}</small><br>${materialBadge(o)}</td><td>${n(o.produceQty)}</td><td>${fmt(o.planStart)}</td><td><b>${end?fmt(end):'-'}</b>${planMiniHTML(o)}</td><td>${o.requested?fmt(o.requested):'-'}</td><td><span class="termBadge ${risk?'risk':near?'warn':'ok'}">${badge}</span></td><td><span class="tinyBar"><i class="${risk?'p-risk':near?'p-warn':'p-ok'}" style="width:${Math.min(100,pct)}%"></i></span> ${pct}%</td></tr>`}).join('');
+  const renderOrderRow=o=>{let end=productEnd(o),pct=Math.round(progress(o)),risk=isRisk(o),near=orderTerminNear(o,end),badge=!o.requested?'Termin yok':risk?'RİSK':near?'YAKLAŞIYOR':'TERMİNDE';return `<tr class="${risk?'rowRisk':''}"><td><b>${esc(o.orderNo)}</b><br><small>${esc(o.part)}</small><br>${materialBadge(o)}${boardOperationDetails(o)}</td><td>${n(o.produceQty)}</td><td>${fmt(o.planStart)}</td><td><b>${end?fmt(end):'-'}</b>${planMiniHTML(o)}</td><td>${o.requested?fmt(o.requested):'-'}</td><td><span class="termBadge ${risk?'risk':near?'warn':'ok'}">${badge}</span></td><td><span class="tinyBar"><i class="${risk?'p-risk':near?'p-warn':'p-ok'}" style="width:${Math.min(100,pct)}%"></i></span> ${pct}%</td></tr>`};
+  const groups=[['850','Tezgâh 1 - 850'],['1000','Tezgâh 2 - 1000'],['','Tezgâh belirlenmedi']];
+  const machineKey=o=>{
+    const v=String(o.machine||'').trim();
+    if(v==='850'||v==='Tezgâh 1 - 850')return '850';
+    if(v==='1000'||v==='Tezgâh 2 - 1000')return '1000';
+    return '';
+  };
+  $('board').innerHTML=groups.map(([key,label])=>{
+    const jobs=a.filter(o=>machineKey(o)===key);
+    if(!key&&!jobs.length)return '';
+    return `<tr class="boardMachineGroup"><th colspan="7">${esc(label)} <small>(${jobs.length} iş emri)</small></th></tr>`
+      +(jobs.length?jobs.map(renderOrderRow).join(''):'<tr><td colspan="7" class="small">Kayıtlı iş emri yok.</td></tr>');
+  }).join('');
   let due=[...a].filter(o=>o.requested).sort((x,y)=>x.requested.localeCompare(y.requested)).slice(0,4);
   $('dueList').innerHTML=due.length?due.map(o=>{let end=productEnd(o),risk=isRisk(o);return `<div class="dashListItem"><div><b>${esc(o.orderNo)}</b><br><small>${esc(o.part)}</small></div><div><small>Ürün Bitiş (Tahmini)</small><br><b>${end?fmt(end):'-'}</b></div><span class="termBadge ${risk?'risk':'ok'}">${risk?'RİSK':'TERMİNDE'}</span></div>`}).join(''):'<div class="emptyDash">Yaklaşan termin bulunmuyor.</div>';
 }
