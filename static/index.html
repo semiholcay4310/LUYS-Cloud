@@ -1184,6 +1184,50 @@ html[data-theme="dark"] .cmmQuickPanel{background:#17384c!important;border-color
 .boardOpLine small{font-size:11px!important}
 .monthlyProductCard{margin:12px 0}
 .monthlyProductCard h2{margin:0 0 10px}
+
+/* Ürün terminleri: tutarlı ve okunabilir mobil görünüm */
+#dash .planCard{font-family:Arial,sans-serif;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+#dash .planCard .boardJobRow>td{vertical-align:top;font-variant-numeric:tabular-nums}
+#dash .planCard .boardJobRow>td:first-child{white-space:normal;min-width:220px}
+#dash .planCard .boardOpList{display:grid;gap:2px;padding-top:5px;margin-top:6px}
+#dash .planCard .boardOpLine{display:grid;grid-template-columns:minmax(44px,auto) minmax(76px,1fr) auto;align-items:center;gap:6px;line-height:1.3;font-size:11px!important}
+#dash .planCard .boardOpLine b,#dash .planCard .boardOpLine span{font-size:11px!important;line-height:1.3!important;min-width:0;overflow-wrap:anywhere}
+#dash .planCard .boardOpStation{font-weight:400;color:var(--muted,#617688)}
+#dash .planCard .boardOpStatus{font-weight:700;text-align:right;white-space:nowrap;color:#617688}
+#dash .planCard .boardOpStatus.isDone{color:#168348}
+#dash .planCard .boardOpStatus.isRunning{color:#176fbd}
+html[data-theme="dark"] #dash .planCard .boardOpStation,html[data-theme="dark"] #dash .planCard .boardOpStatus.isWaiting{color:#a5bbcb!important}
+html[data-theme="dark"] #dash .planCard .boardOpStatus.isDone{color:#5ce0a0!important}
+html[data-theme="dark"] #dash .planCard .boardOpStatus.isRunning{color:#65c5ff!important}
+@media(max-width:800px){
+  header{position:relative!important;top:auto!important}
+  .tabs{position:sticky!important;top:0!important}
+  #dash .planCard .tablewrap{overflow:visible!important}
+  #dash .planCard table,#dash .planCard tbody{display:block;min-width:0!important;width:100%!important}
+  #dash .planCard thead{display:none}
+  #dash .planCard .boardMachineGroup{display:block;margin:8px 0 6px}
+  #dash .planCard .boardMachineGroup th{display:block;position:static!important;border:0!important;border-radius:8px;padding:8px 10px!important;font-size:13px!important;line-height:1.35}
+  #dash .planCard .boardMachineGroup th small{font-size:11px!important}
+  #dash .planCard .boardJobRow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border:1px solid var(--line,#dbe6ee);border-radius:9px;margin-bottom:6px;overflow:hidden}
+  #dash .planCard .boardJobRow>td{display:block;white-space:normal!important;min-width:0!important;padding:5px 7px!important;border-bottom:0!important;font-size:11px!important;line-height:1.35!important;overflow-wrap:anywhere}
+  #dash .planCard .boardJobRow>td:first-child{grid-column:1/-1;padding:9px 9px 6px!important;border-bottom:1px solid var(--line,#dbe6ee)!important}
+  #dash .planCard .boardJobRow>td:first-child>b{font-size:14px!important;line-height:1.35!important}
+  #dash .planCard .boardJobRow>td:first-child>small{font-size:11px!important;line-height:1.35!important}
+  #dash .planCard .boardOpLine{grid-template-columns:minmax(58px,auto) minmax(80px,1fr) auto;gap:5px;line-height:1.3;font-size:11px!important}
+  #dash .planCard .boardOpLine b,#dash .planCard .boardOpLine span{font-size:11px!important;line-height:1.3!important}
+  #dash .planCard .boardJobRow>td:nth-child(n+2)::before{display:block;font-size:10px!important;font-weight:700;color:var(--muted,#617688);margin-bottom:3px;line-height:1.2}
+  #dash .planCard .boardJobRow>td:nth-child(2)::before{content:'Adet'}
+  #dash .planCard .boardJobRow>td:nth-child(3)::before{content:'Tahmini başlangıç'}
+  #dash .planCard .boardJobRow>td:nth-child(4)::before{content:'Tahmini bitiş'}
+  #dash .planCard .boardJobRow>td:nth-child(5)::before{content:'Müşteri termini'}
+  #dash .planCard .boardJobRow>td:nth-child(6)::before{content:'Durum'}
+  #dash .planCard .boardJobRow>td:nth-child(7)::before{content:'İlerleme'}
+  #dash .planCard .boardJobRow>td:nth-child(n+5){border-top:1px solid var(--line,#dbe6ee)!important}
+  #dash .planCard .boardJobRow>td .planMiniDelta{font-size:9px!important;line-height:1.25!important}
+  #dash .planCard .boardJobRow>td .tinyBar{width:36px!important}
+  #dash .planCard .boardJobRow>td .termBadge{font-size:9px!important;padding:3px 5px!important}
+  html[data-theme="dark"] #dash .planCard .boardJobRow>td:nth-child(n+2)::before{color:#a5bbcb!important}
+}
 </style></head>
 <body>
 <header>
@@ -3315,7 +3359,7 @@ function boardOperationDetails(o){
   return '<div class="boardOpList">'+ops.map((op,i)=>{
     const station=String(op.machine||o.machine||'').trim()||'Tezgâh belirlenmedi';
     const status=opIsComplete(o,op)?'Tamamlandı':op.runState==='running'?'Üretimde':'Bekliyor';
-    return `<div class="boardOpLine"><b>${esc(op.name||('OP'+(i+1)))}</b><small>${esc(station)} · ${esc(status)}</small></div>`;
+    return `<div class="boardOpLine"><b>${esc(op.name||('OP'+(i+1)))}</b><span class="boardOpStation">${esc(station)}</span><span class="boardOpStatus ${status==='Tamamlandı'?'isDone':status==='Üretimde'?'isRunning':'isWaiting'}">${esc(status)}</span></div>`;
   }).join('')+'</div>';
 }
 function renderBoard(){
@@ -3329,7 +3373,7 @@ function renderBoard(){
   let isRisk=o=>orderTerminRisk(o,productEnd(o));
   $('m4').textContent=a.filter(isRisk).length;
   if($('totalOrders'))$('totalOrders').textContent='(Toplam '+a.length+')';
-  const renderOrderRow=o=>{let end=productEnd(o),pct=Math.round(progress(o)),risk=isRisk(o),near=orderTerminNear(o,end),badge=!o.requested?'Termin yok':risk?'RİSK':near?'YAKLAŞIYOR':'TERMİNDE';return `<tr class="${risk?'rowRisk':''}"><td><b>${esc(o.orderNo)}</b><br><small>${esc(o.part)}</small><br>${materialBadge(o)}${boardOperationDetails(o)}</td><td>${n(o.produceQty)}</td><td>${fmt(o.planStart)}</td><td><b>${end?fmt(end):'-'}</b>${planMiniHTML(o)}</td><td>${o.requested?fmt(o.requested):'-'}</td><td><span class="termBadge ${risk?'risk':near?'warn':'ok'}">${badge}</span></td><td><span class="tinyBar"><i class="${risk?'p-risk':near?'p-warn':'p-ok'}" style="width:${Math.min(100,pct)}%"></i></span> ${pct}%</td></tr>`};
+  const renderOrderRow=o=>{let end=productEnd(o),pct=Math.round(progress(o)),risk=isRisk(o),near=orderTerminNear(o,end),badge=!o.requested?'Termin yok':risk?'RİSK':near?'YAKLAŞIYOR':'TERMİNDE';return `<tr class="boardJobRow ${risk?'rowRisk':''}"><td><b>${esc(o.orderNo)}</b><br><small>${esc(o.part)}</small><br>${materialBadge(o)}${boardOperationDetails(o)}</td><td>${n(o.produceQty)}</td><td>${fmt(o.planStart)}</td><td><b>${end?fmt(end):'-'}</b>${planMiniHTML(o)}</td><td>${o.requested?fmt(o.requested):'-'}</td><td><span class="termBadge ${risk?'risk':near?'warn':'ok'}">${badge}</span></td><td><span class="tinyBar"><i class="${risk?'p-risk':near?'p-warn':'p-ok'}" style="width:${Math.min(100,pct)}%"></i></span> ${pct}%</td></tr>`};
   const groups=[['850','Tezgâh 1 - 850'],['1000','Tezgâh 2 - 1000'],['','Tezgâh belirlenmedi']];
   const machineKey=o=>{
     const v=String(o.machine||'').trim();
